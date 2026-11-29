@@ -1,0 +1,36 @@
+name: max-referral-portfolio
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: referrals
+      POSTGRES_USER: referral
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure .env}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U referral -d referrals"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://referral:${POSTGRES_PASSWORD}@db/referrals
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8182:8100"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8100/health',timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+volumes:
+  data:
+
+

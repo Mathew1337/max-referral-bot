@@ -1,0 +1,36 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set domain}
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+    depends_on: [bot]
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backup
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        umask 077
+        while true; do
+          file=/backup/referrals-$$(date -u +%Y%m%dT%H%M%SZ).dump
+          pg_dump -h db -U referral -Fc referrals > "$$file.tmp"
+          pg_restore -l "$$file.tmp" > /dev/null
+          mv "$$file.tmp" "$$file"
+          find /backup -name 'referrals-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+volumes:
+  tls:
+

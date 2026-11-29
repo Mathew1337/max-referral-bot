@@ -1,0 +1,14 @@
+name: PostgreSQL integration tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 manage.py init
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T bot python -m pytest -q -p no:cacheprovider
+      - run: docker compose exec -T bot python demo.py

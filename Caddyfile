@@ -1,0 +1,7 @@
+{$DOMAIN} {
+    request_body {
+        max_size 256KB
+    }
+    reverse_proxy bot:8100
+}
+
